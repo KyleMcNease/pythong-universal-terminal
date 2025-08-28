@@ -1,0 +1,22 @@
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "universal-terminal"
+version = "0.1.0"
+description = "Natural-language → safe, auditable shell."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "typer>=0.12.3",
+  "pydantic>=2.8.0",
+  "rich>=13.7.1",
+  "pyyaml>=6.0.1"
+]
+authors = [{name="UT Contributors"}]
+license = {text="MIT"}
+
+[project.scripts]
+ut = "universal_terminal.cli:app"

@@ -1,0 +1,64 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>UT Widget (Prototype)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0b0b0c; color: #e9eaee; }
+    .widget { position: fixed; right: 24px; bottom: 24px; width: 420px; background: #15161a; border: 1px solid #2a2b31; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.45); }
+    .header { padding: 12px 16px; cursor: move; user-select: none; border-bottom: 1px solid #22232a; }
+    .header span { opacity: 0.8; }
+    .content { padding: 16px; }
+    input[type=text] { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #2a2b31; background:#0d0e12; color:#e9eaee; }
+    .row { display:flex; gap:8px; margin-top: 12px; }
+    button { padding: 10px 12px; border-radius: 10px; border:1px solid #2a2b31; background:#1b1c22; color:#e9eaee; cursor:pointer; }
+    .cmd { margin-top: 12px; background:#0d0e12; padding:12px; border-radius:12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    .why { opacity:0.85; margin-top:6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="widget" id="widget">
+    <div class="header"><span>Universal Terminal</span></div>
+    <div class="content">
+      <input id="prompt" type="text" placeholder="e.g., make folder sandbox/alpha" />
+      <div class="row">
+        <button onclick="render()">Render</button>
+        <button onclick="copyCmd()">Copy</button>
+        <button onclick="clearOut()">Clear</button>
+      </div>
+      <div class="cmd" id="cmd"></div>
+      <div class="why" id="why"></div>
+    </div>
+  </div>
+<script>
+async function render(){
+  const p = document.getElementById('prompt').value;
+  const res = await fetch('http://127.0.0.1:8000/nl_to_shell', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({prompt: p})
+  });
+  const data = await res.json();
+  document.getElementById('cmd').textContent = data.command || '(no mapping)';
+  document.getElementById('why').textContent = data.why || '';
+}
+function copyCmd(){
+  const c = document.getElementById('cmd').textContent;
+  if (!c) return;
+  navigator.clipboard.writeText(c);
+}
+function clearOut(){
+  document.getElementById('prompt').value='';
+  document.getElementById('cmd').textContent='';
+  document.getElementById('why').textContent='';
+}
+// simple drag
+const wdg = document.getElementById('widget');
+const hdr = wdg.querySelector('.header'); let ox=0, oy=0, dragging=false;
+hdr.addEventListener('mousedown', e=>{ dragging=true; ox=e.clientX-wdg.offsetLeft; oy=e.clientY-wdg.offsetTop; });
+window.addEventListener('mousemove', e=>{ if(dragging){ wdg.style.left=(e.clientX-ox)+'px'; wdg.style.top=(e.clientY-oy)+'px'; wdg.style.right=''; wdg.style.bottom=''; }});
+window.addEventListener('mouseup', ()=> dragging=false);
+</script>
+</body>
+</html>
