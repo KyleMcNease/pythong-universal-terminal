@@ -1,11 +1,11 @@
-
 from __future__ import annotations
-import subprocess, sys
+import subprocess, sys, os
 import typer
 from rich import print as rprint
 from pydantic import BaseModel
 from .intents import resolve, INTENTS
 from .policy import is_red_flag
+from .wal import append_event
 
 app = typer.Typer(help="Universal Terminal: NL → safe shell")
 
@@ -24,13 +24,11 @@ def explain(cmd: str) -> str:
 
 @app.command()
 def intents():
-    """List supported deterministic intents."""
     for pat, _ in INTENTS:
         rprint(f"- [cyan]{pat.pattern}[/cyan]")
 
 @app.command()
 def render(q: str):
-    """Render a shell command from natural language (no execution)."""
     cmd = resolve(q)
     if not cmd:
         rprint("[yellow]I couldn't resolve that deterministically. Try a verb like open/make/move/find.[/yellow]")
@@ -42,7 +40,6 @@ def render(q: str):
 
 @app.command(name="run")
 def run_cmd(q: str, yes: bool = typer.Option(False, "--yes", "-y", help="Run without confirmation (not recommended).")):
-    """Render, show explanation, then (optionally) execute after confirmation."""
     cmd = resolve(q)
     if not cmd:
         rprint("[yellow]I couldn't resolve that deterministically. Try a verb like open/make/move/find.[/yellow]")
@@ -56,11 +53,14 @@ def run_cmd(q: str, yes: bool = typer.Option(False, "--yes", "-y", help="Run wit
         if ans != "y":
             rprint("[cyan]Cancelled.[/cyan]")
             raise typer.Exit(code=0)
+    try:
+        append_event({"type": "approved_command", "nl": q, "cmd": cmd, "cwd": os.getcwd()})
+    except Exception as e:
+        rprint(f"[yellow]journal warning:[/yellow] {e}")
     subprocess.run(cmd, shell=True, check=False)
 
 @app.command(name="explain-cmd")
 def explain_cli(q: str):
-    """Explain the command that would be produced."""
     cmd = resolve(q)
     if not cmd:
         rprint("[yellow]No deterministic mapping found.[/yellow]")
